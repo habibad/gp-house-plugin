@@ -115,7 +115,7 @@ function gp_core_handle_review() {
 	// Tell the administrator.
 	$edit = admin_url( 'post.php?post=' . $post_id . '&action=edit' );
 	wp_mail(
-		get_option( 'admin_email' ),
+		gp_core_team_email(),
 		sprintf( '[%s] New guest review awaiting approval — %s', wp_specialchars_decode( get_bloginfo( 'name' ) ), $name ),
 		implode( "\n", array(
 			sprintf( 'From: %s <%s>', $name, $user->user_email ),

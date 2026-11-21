@@ -80,9 +80,56 @@ function gp_core_mail_page() {
 			<input type="email" id="gp-mail-to" name="to" class="regular-text" value="<?php echo esc_attr( get_option( 'admin_email' ) ); ?>"></p>
 			<p><button class="button button-primary" type="submit" name="gp_core_mail_test" value="1"><?php esc_html_e( 'Send test email', 'gp-house-core' ); ?></button></p>
 		</form>
+		<?php do_action( 'gp_core_mail_page_after' ); ?>
 	</div>
 	<?php
 }
+
+/**
+ * Where team notifications go (new inquiries, reviews, bookings): the booking plugin's "Notification email"
+ * when set, otherwise the site administration email.
+ */
+function gp_core_team_email() {
+	$to = function_exists( 'gp_booking_option' ) ? (string) gp_booking_option( 'notify_email', '' ) : '';
+	return is_email( $to ) ? $to : get_option( 'admin_email' );
+}
+
+/* Mail log: the last 50 messages with their result (shown on Tools → GP House Email). ----------- */
+
+function gp_core_mail_log_add( $to, $subject, $ok, $error = '' ) {
+	$log = get_option( 'gp_core_mail_log', array() );
+	$log = is_array( $log ) ? $log : array();
+	array_unshift( $log, array( 't' => time(), 'to' => is_array( $to ) ? implode( ', ', $to ) : (string) $to, 's' => mb_substr( (string) $subject, 0, 140 ), 'ok' => (bool) $ok, 'e' => mb_substr( (string) $error, 0, 300 ) ) );
+	update_option( 'gp_core_mail_log', array_slice( $log, 0, 50 ), false );
+}
+add_action( 'wp_mail_succeeded', function ( $mail ) {
+	gp_core_mail_log_add( $mail['to'] ?? '', $mail['subject'] ?? '', true );
+} );
+add_action( 'wp_mail_failed', function ( $error ) {
+	$data = (array) $error->get_error_data();
+	gp_core_mail_log_add( $data['to'] ?? '', $data['subject'] ?? '', false, $error->get_error_message() );
+} );
+
+add_action( 'gp_core_mail_page_after', function () {
+	$log = get_option( 'gp_core_mail_log', array() );
+	?>
+	<h2><?php esc_html_e( 'Recent emails', 'gp-house-core' ); ?></h2>
+	<p class="description"><?php esc_html_e( 'Every email the website sends (account, booking, review, inquiry, reward) — the last 50.', 'gp-house-core' ); ?></p>
+	<table class="widefat striped" style="max-width:1100px"><thead><tr><th><?php esc_html_e( 'Time', 'gp-house-core' ); ?></th><th><?php esc_html_e( 'To', 'gp-house-core' ); ?></th><th><?php esc_html_e( 'Subject', 'gp-house-core' ); ?></th><th><?php esc_html_e( 'Result', 'gp-house-core' ); ?></th></tr></thead><tbody>
+	<?php if ( ! $log ) : ?>
+		<tr><td colspan="4"><?php esc_html_e( 'No emails sent yet.', 'gp-house-core' ); ?></td></tr>
+	<?php endif; ?>
+	<?php foreach ( (array) $log as $row ) : ?>
+		<tr>
+			<td><?php echo esc_html( wp_date( 'j M Y H:i', (int) $row['t'] ) ); ?></td>
+			<td><?php echo esc_html( $row['to'] ); ?></td>
+			<td><?php echo esc_html( $row['s'] ); ?></td>
+			<td><?php echo $row['ok'] ? '<span style="color:#1f7a38">' . esc_html__( 'Sent', 'gp-house-core' ) . '</span>' : '<span style="color:#b32d2e">' . esc_html__( 'Failed', 'gp-house-core' ) . '</span> <small>' . esc_html( $row['e'] ) . '</small>'; ?></td>
+		</tr>
+	<?php endforeach; ?>
+	</tbody></table>
+	<?php
+} );
 
 // Friendly sender name on every message (the address itself comes from the SMTP plugin).
 add_filter( 'wp_mail_from_name', function ( $name ) {

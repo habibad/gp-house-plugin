@@ -123,7 +123,7 @@ function gp_core_send_verification( $user ) {
 		__( 'Confirm your GP House Club email', 'gp-house-core' ),
 		sprintf( /* translators: %s: first name */ __( 'Welcome, %s', 'gp-house-core' ), $user->first_name ?: $user->display_name ),
 		array(
-			__( 'Thank you for joining GP House Club. Please confirm your email address to activate your account and receive your 500 welcome points.', 'gp-house-core' ),
+			sprintf( /* translators: %s: welcome points */ __( 'Thank you for joining GP House Club. Please confirm your email address to activate your account and receive your %s welcome points.', 'gp-house-core' ), number_format_i18n( (int) apply_filters( 'gp_house_welcome_points', 500 ) ) ),
 			__( 'This link is valid for 48 hours.', 'gp-house-core' ),
 		),
 		__( 'Confirm My Email', 'gp-house-core' ),
@@ -331,7 +331,12 @@ add_action( 'template_redirect', function () {
 			$expires = (int) get_user_meta( $uid, 'gp_verify_expires', true );
 			if ( $hash && $expires > time() && wp_check_password( $key, $hash ) ) {
 				update_user_meta( $uid, 'gp_email_verified', '1' );
-				update_user_meta( $uid, 'gp_points', (int) get_user_meta( $uid, 'gp_points', true ) + (int) apply_filters( 'gp_house_welcome_points', 500 ) );
+				$welcome = (int) apply_filters( 'gp_house_welcome_points', 500 );
+				if ( function_exists( 'gp_club_add' ) ) {
+					gp_club_add( $uid, $welcome, 'GP House Club welcome bonus', 'welcome' );
+				} else {
+					update_user_meta( $uid, 'gp_points', (int) get_user_meta( $uid, 'gp_points', true ) + $welcome );
+				}
 				delete_user_meta( $uid, 'gp_verify_hash' );
 				delete_user_meta( $uid, 'gp_verify_expires' );
 				do_action( 'gp_house_email_verified', $uid );

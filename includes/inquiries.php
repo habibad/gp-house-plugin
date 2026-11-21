@@ -76,7 +76,7 @@ function gp_core_handle_inquiry() {
 	if ( $id && ! is_wp_error( $id ) ) {
 		update_post_meta( $id, 'gp_inq_type', $type );
 	}
-	wp_mail( get_option( 'admin_email' ), sprintf( 'contact' === $type ? '[%s] New contact message — %s' : '[%s] New owner inquiry — %s', wp_specialchars_decode( get_bloginfo( 'name' ) ), $data['name'] ), implode( "\n", $lines ), array( 'Reply-To: ' . $data['name'] . ' <' . $data['email'] . '>' ) );
+	wp_mail( gp_core_team_email(), sprintf( 'contact' === $type ? '[%s] New contact message — %s' : '[%s] New owner inquiry — %s', wp_specialchars_decode( get_bloginfo( 'name' ) ), $data['name'] ), implode( "\n", $lines ), array( 'Reply-To: ' . $data['name'] . ' <' . $data['email'] . '>' ) );
 
 	wp_safe_redirect( add_query_arg( 'inquiry', 'sent', $back ) . '#inquiry' );
 	exit;

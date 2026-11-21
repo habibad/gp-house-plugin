@@ -99,6 +99,7 @@ function gp_core_import_demo() {
 		if ( ! empty( $content['regions'][ $d['slug'] ] ) ) {
 			$r = $content['regions'][ $d['slug'] ];
 			update_term_meta( $term_id, 'gp_region_title', $r['title'] );
+			update_term_meta( $term_id, 'gp_filter_label', $r['filter_label'] ?? '' );
 			update_term_meta( $term_id, 'gp_region_text', $r['text'] );
 			update_term_meta( $term_id, 'gp_from_price', (string) $r['price'] );
 			update_term_meta( $term_id, 'gp_region_image_id', (string) gp_core_import_image( $base, $r['image'] ) );
