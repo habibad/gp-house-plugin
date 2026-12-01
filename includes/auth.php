@@ -148,7 +148,8 @@ add_filter( 'rest_pre_dispatch', function ( $result, $server, $request ) {
 	if ( 0 === strpos( $request->get_route(), '/gp/v1/auth/' ) ) {
 		$nonce = $request->get_header( 'X-WP-Nonce' );
 		if ( ! $nonce || ! wp_verify_nonce( $nonce, 'wp_rest' ) ) {
-			return gp_core_auth_error( __( 'Your session expired. Please refresh the page and try again.', 'gp-house-core' ), '', 403 );
+			// The code lets the theme fetch a fresh nonce and send the form once more (main.js, stale pages).
+			return gp_core_auth_error( __( 'Your session expired. Please refresh the page and try again.', 'gp-house-core' ), '', 403, array( 'code' => 'gp_nonce_expired' ) );
 		}
 	}
 	return $result;
